@@ -1,5 +1,4 @@
-/* Модуль 4: пирамидальная, подсчетом, поразрядная,
- * чтение data.txt, таблица результатов, столбики и report.txt */
+/* Модуль 4: пирамидальная, подсчетом, поразрядная, чтение data.txt, таблица и отчет */
 #include <ctype.h>
 #include <errno.h>
 #include <limits.h>
@@ -15,13 +14,11 @@
 
 #define BAR_WIDTH 20
 
-/* Одна строка таблицы: название и функция сортировки */
 typedef struct {
     const char *name;
     SortFunction sort;
 } Algorithm;
 
-/* Результат одного запуска */
 typedef struct {
     SortStats stats;
     double time_ms;
@@ -44,16 +41,16 @@ static const Algorithm ALGORITHMS[] = {
 
 #define ALGORITHM_COUNT ((int)(sizeof(ALGORITHMS) / sizeof(ALGORITHMS[0])))
 
-/* ---------- сортировки ---------- */
+/* ---------- Сортировки ---------- */
 
-/* "Просеивает" элемент вниз, пока он меньше своих потомков */
+/* Пирамидальная */
 static void sift_down(int *a, int root, int size, SortStats *stats)
 {
     while (2 * root + 1 < size) {
-        int child = 2 * root + 1; /* левый потомок */
+        int child = 2 * root + 1;
 
         if (child + 1 < size && is_greater(a[child + 1], a[child], stats)) {
-            child++; /* правый больше левого */
+            child++;
         }
         if (!is_greater(a[child], a[root], stats)) {
             return;
@@ -63,7 +60,6 @@ static void sift_down(int *a, int root, int size, SortStats *stats)
     }
 }
 
-/* Пирамидальная: строим кучу, затем по одному забираем максимум в конец */
 SortStats heap_sort(int *a, int n)
 {
     SortStats stats = new_stats();
@@ -78,7 +74,7 @@ SortStats heap_sort(int *a, int n)
     return stats;
 }
 
-/* Находит максимум. Возвращает 0, если есть отрицательные числа */
+/* Подсчетом */
 static int find_max(const int *a, int n, int *max)
 {
     *max = 0;
@@ -93,8 +89,6 @@ static int find_max(const int *a, int n, int *max)
     return 1;
 }
 
-/* Подсчетом: считаем, сколько раз встретилось каждое число.
- * Элементы друг с другом не сравниваются, "перестановки" - записи в массив */
 SortStats counting_sort(int *a, int n)
 {
     SortStats stats = new_stats();
@@ -105,7 +99,7 @@ SortStats counting_sort(int *a, int n)
         return stats;
     }
 
-    int *count = calloc((size_t)max + 1, sizeof(int)); /* заполнен нулями */
+    int *count = calloc((size_t)max + 1, sizeof(int));
     if (count == NULL) {
         stats.ok = 0;
         return stats;
@@ -127,7 +121,7 @@ SortStats counting_sort(int *a, int n)
     return stats;
 }
 
-/* Поразрядная: сортируем по единицам, потом по десяткам, сотням и т.д. */
+/* Поразрядная */
 SortStats radix_sort(int *a, int n)
 {
     SortStats stats = new_stats();
@@ -144,18 +138,17 @@ SortStats radix_sort(int *a, int n)
         return stats;
     }
 
-    /* long long, чтобы exp не переполнился на больших числах */
     for (long long exp = 1; max / exp > 0; exp *= 10) {
         int count[10] = {0};
 
         for (int i = 0; i < n; i++) {
             count[(a[i] / exp) % 10]++;
         }
-        /* теперь count[d] - позиция, где заканчиваются числа с цифрой d */
+
         for (int d = 1; d < 10; d++) {
             count[d] += count[d - 1];
         }
-        /* идем с конца, чтобы сохранить порядок равных цифр */
+
         for (int i = n - 1; i >= 0; i--) {
             int digit = (a[i] / exp) % 10;
             output[--count[digit]] = a[i];
@@ -170,12 +163,9 @@ SortStats radix_sort(int *a, int n)
     return stats;
 }
 
-/* ---------- чтение файла с проверками ---------- */
-
-/* Результат чтения очередного слова */
+/* ---------- Чтение файла с проверками ---------- */
 typedef enum { WORD_OK, WORD_END_OF_LINE, WORD_END_OF_FILE, WORD_BAD } WordStatus;
 
-/* Читает одно целое число из текущей строки файла */
 static WordStatus read_number(FILE *f, int *value)
 {
     char word[32];
@@ -194,27 +184,26 @@ static WordStatus read_number(FILE *f, int *value)
 
     while (c != EOF && !isspace(c)) {
         if (length >= (int)sizeof(word) - 1) {
-            return WORD_BAD; /* слишком длинное слово */
+            return WORD_BAD;
         }
         word[length++] = (char)c;
         c = fgetc(f);
     }
     word[length] = '\0';
     if (c != EOF) {
-        ungetc(c, f); /* пробел или перевод строки прочитаем в следующий раз */
+        ungetc(c, f);
     }
 
     char *end;
     errno = 0;
     long number = strtol(word, &end, 10);
     if (end != word + length || errno == ERANGE || number < INT_MIN || number > INT_MAX) {
-        return WORD_BAD; /* буквы вместо числа или переполнение */
+        return WORD_BAD;
     }
     *value = (int)number;
     return WORD_OK;
 }
 
-/* Читает строку, в которой должно быть ровно n чисел */
 static int read_row(FILE *f, int *a, int n, int line, char *error, size_t error_size)
 {
     int value;
@@ -277,7 +266,7 @@ int load_data(const char *filename, DataSet *data, char *error, size_t error_siz
           && read_row(f, loaded.reversed, n, 3, error, error_size)
           && read_row(f, loaded.almost_sorted, n, 4, error, error_size);
 
-    if (ok) { /* после 4-й строки не должно быть ничего, кроме пустых строк */
+    if (ok) {
         int c;
         while ((c = fgetc(f)) != EOF) {
             if (!isspace(c)) {
@@ -297,8 +286,7 @@ int load_data(const char *filename, DataSet *data, char *error, size_t error_siz
     return 1;
 }
 
-/* ---------- замеры, таблица и отчет ---------- */
-
+/* ---------- Замеры, таблица и отчет ---------- */
 static int is_sorted(const int *a, int n)
 {
     for (int i = 1; i < n; i++) {
@@ -309,8 +297,6 @@ static int is_sorted(const int *a, int n)
     return 1;
 }
 
-/* Копирует исходный массив и сортирует копию. Быстрые сортировки повторяем
- * много раз и берем среднее, иначе время получится 0 */
 static Result measure(SortFunction sort, const int *source, int *copy, int n)
 {
     Result result;
@@ -332,14 +318,12 @@ static Result measure(SortFunction sort, const int *source, int *copy, int n)
     return result;
 }
 
-/* Печатает слово и дополняет пробелами до width символов.
- * printf("%-15s") считает байты, а русская буква в UTF-8 занимает 2 байта */
 static void print_padded(FILE *out, const char *text, int width)
 {
     int length = 0;
 
     for (const char *p = text; *p != '\0'; p++) {
-        if (((unsigned char)*p & 0xC0) != 0x80) { /* не байт-продолжение */
+        if (((unsigned char)*p & 0xC0) != 0x80) {
             length++;
         }
     }
@@ -349,11 +333,10 @@ static void print_padded(FILE *out, const char *text, int width)
     }
 }
 
-/* Столбик пропорционален числу сравнений */
 static void print_bar(FILE *out, long long value, long long max)
 {
     if (value == 0) {
-        fputs("░", out); /* сортировка без сравнений */
+        fputs("░", out);
         return;
     }
     int length = (int)(value * BAR_WIDTH / max);
