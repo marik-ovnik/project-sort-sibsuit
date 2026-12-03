@@ -9,7 +9,6 @@
     make run      # запуск
     make clean    # удалить объектные файлы, программу, data.txt и report.txt
 
-В Windows (MinGW) вместо `make` может быть команда `mingw32-make`; для `make clean` нужна оболочка с `rm` (например, Git Bash).
 
 ## Меню
 
