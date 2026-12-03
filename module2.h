@@ -1,10 +1,11 @@
+/* Модуль 2: шейкерная, гномья и сортировка расческой */
 #ifndef MODULE2_H
 #define MODULE2_H
 
-// Объявление функций сортировки.
-// Возвращают отсортированный массив и через указатели передают статистику.
-void shaker_sort(int *arr, int n, long *comparisons, long *swaps);
-void gnome_sort(int *arr, int n, long *comparisons, long *swaps);
-void comb_sort(int *arr, int n, long *comparisons, long *swaps);
+#include "common.h"
 
-#endif // MODULE2_H
+SortStats shaker_sort(int *a, int n);
+SortStats gnome_sort(int *a, int n);
+SortStats comb_sort(int *a, int n);
+
+#endif

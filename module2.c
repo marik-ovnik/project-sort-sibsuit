@@ -1,87 +1,74 @@
+/* Модуль 2: шейкерная, гномья и сортировка расческой */
 #include "module2.h"
 
-// Шейкер-сортировка (коктейльная)
-void shaker_sort(int *a, int n, long *comparisons, long *swaps) {
-    *comparisons = 0;
-    *swaps = 0;
+/* Шейкерная: пузырек в обе стороны по очереди */
+SortStats shaker_sort(int *a, int n)
+{
+    SortStats stats = new_stats();
     int left = 0;
     int right = n - 1;
-    int swapped = 1;
 
-    while (left < right && swapped) {
-        swapped = 0;
-        // Проход слева направо
+    while (left < right) {
+        int last = left; /* место последнего обмена */
+
+        /* слева направо: большие уходят в конец */
         for (int i = left; i < right; i++) {
-            (*comparisons)++;
-            if (a[i] > a[i + 1]) {
-                int tmp = a[i];
-                a[i] = a[i + 1];
-                a[i + 1] = tmp;
-                (*swaps)++;
-                swapped = 1;
+            if (is_greater(a[i], a[i + 1], &stats)) {
+                swap_items(&a[i], &a[i + 1], &stats);
+                last = i;
             }
         }
-        right--;
-        // Проход справа налево
+        right = last; /* правее все уже на местах */
+
+        /* справа налево: маленькие уходят в начало */
+        last = right;
         for (int i = right; i > left; i--) {
-            (*comparisons)++;
-            if (a[i - 1] > a[i]) {
-                int tmp = a[i];
-                a[i] = a[i - 1];
-                a[i - 1] = tmp;
-                (*swaps)++;
-                swapped = 1;
+            if (is_greater(a[i - 1], a[i], &stats)) {
+                swap_items(&a[i - 1], &a[i], &stats);
+                last = i;
             }
         }
-        left++;
+        left = last;
     }
+    return stats;
 }
 
-// Гномья сортировка
-void gnome_sort(int *a, int n, long *comparisons, long *swaps) {
-    *comparisons = 0;
-    *swaps = 0;
-    int i = 0;
+/* Гномья: идем вперед, пока порядок верный, иначе меняем и шагаем назад */
+SortStats gnome_sort(int *a, int n)
+{
+    SortStats stats = new_stats();
+    int i = 1;
 
     while (i < n) {
-        if (i == 0) {
-            i++;
+        if (i > 0 && is_greater(a[i - 1], a[i], &stats)) {
+            swap_items(&a[i - 1], &a[i], &stats);
+            i--;
         } else {
-            (*comparisons)++;
-            if (a[i] >= a[i - 1]) {
-                i++;
-            } else {
-                int tmp = a[i];
-                a[i] = a[i - 1];
-                a[i - 1] = tmp;
-                (*swaps)++;
-                i--;
-            }
+            i++;
         }
     }
+    return stats;
 }
 
-// Сортировка расческой
-void comb_sort(int *a, int n, long *comparisons, long *swaps) {
-    *comparisons = 0;
-    *swaps = 0;
+/* Расческа: пузырек с большим шагом, шаг постепенно уменьшается до 1 */
+SortStats comb_sort(int *a, int n)
+{
+    SortStats stats = new_stats();
     int gap = n;
     int swapped = 1;
 
     while (gap > 1 || swapped) {
-        gap = (int)(gap / 1.3);
-        if (gap < 1) gap = 1;
+        gap = (int)(gap / 1.247); /* стандартный коэффициент уменьшения */
+        if (gap < 1) {
+            gap = 1;
+        }
         swapped = 0;
-
         for (int i = 0; i + gap < n; i++) {
-            (*comparisons)++;
-            if (a[i] > a[i + gap]) {
-                int tmp = a[i];
-                a[i] = a[i + gap];
-                a[i + gap] = tmp;
-                (*swaps)++;
+            if (is_greater(a[i], a[i + gap], &stats)) {
+                swap_items(&a[i], &a[i + gap], &stats);
                 swapped = 1;
             }
         }
     }
+    return stats;
 }
